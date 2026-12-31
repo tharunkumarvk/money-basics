@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="A free, mobile-first 3D game that teaches saving and investing in India to complete beginners: 12 short lessons, quizzes, calculators, XP and badges.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money basics course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{--blue:#1240e0;--deep:#0b2a9e;--sky:#bfe0ff;--sky2:#eaf5ff;--gold:#f2c14e;--gold2:#e0a400;--coral:#ff6f59;--ink:#0c1230;--soft:#55607f;--card:#ffffff;--zone:#eef2ff;--line:#d9e0f5;--good:#0b8a4a;--bad:#d32f2f;--hud:56px;--nav:64px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{color-scheme:light;background:linear-gradient(#9fd0ff,#eaf5ff);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+a{color:var(--blue)}
+#app{min-height:100vh;max-width:560px;margin:0 auto;background:var(--sky2);position:relative;box-shadow:0 0 60px rgba(11,42,158,.18);display:flex;flex-direction:column}#app[hidden]{display:none}main{flex:1}
+
+/* HUD */
+.hud{position:sticky;top:0;height:calc(var(--hud) + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 14px 0;display:flex;align-items:center;gap:12px;background:var(--deep);color:#fff;z-index:5}
+.lv{flex:none;width:40px;height:40px;border-radius:12px;background:var(--gold);color:#1a1300;display:grid;place-items:center;font:700 16px "Space Grotesk",sans-serif;box-shadow:inset 0 -3px 0 var(--gold2)}
+.xpw{flex:1;display:grid;gap:3px}
+.xpw small{font-size:13px;color:#cdd8ff;display:flex;justify-content:space-between;gap:8px}
+.xpb{height:10px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden}
+.xpb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd76a,var(--gold));border-radius:6px;transition:width .6s}
+.stat{flex:none;display:flex;align-items:center;gap:4px;font-weight:700;font-size:16px}
+.stat svg{width:22px;height:22px}
+
+/* views */
+main{position:relative}
+.view{padding:18px 16px 28px}
+.view[hidden]{display:none}
+#v-map{padding:0;position:relative}
+#world{width:100%;height:min(54vh,460px);min-height:300px;display:block;touch-action:none}
+#flat{padding:20px 16px 8px;display:none}
+.mission{position:relative;margin:-28px 12px 14px;background:var(--card);border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(11,42,158,.25);display:grid;gap:10px;z-index:2}
+.mission .top{display:flex;gap:12px;align-items:center}
+.badge-n{flex:none;width:48px;height:48px;border-radius:16px;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 20px "Space Grotesk",sans-serif;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.badge-n.done{background:var(--gold);color:#1a1300}
+.badge-n.lock{background:#9aa6c4}
+.mission h2{font-size:20px}
+.mission p{margin:0;font-size:14px;color:var(--soft)}
+.big{width:100%;min-height:54px;border:0;border-radius:16px;background:var(--blue);color:#fff;font-weight:700;font-size:18px;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);transition:transform .1s}
+.big:active{transform:translateY(2px)}
+.big.gold{background:var(--gold);color:#1a1300}
+.big.ghost{background:var(--zone);color:var(--blue);box-shadow:none}
+.big[disabled]{opacity:.4;cursor:not-allowed}
+.maphint{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:13px;color:#24346e;pointer-events:none;z-index:1}
+
+/* flat map fallback */
+.node{display:flex;align-items:center;gap:12px;width:78%;margin:0 0 14px;background:var(--card);border:0;border-radius:18px;padding:10px 14px;text-align:left;min-height:64px;box-shadow:0 4px 12px rgba(11,42,158,.12);cursor:pointer}
+.node:nth-child(even){margin-left:22%}
+
+/* nav */
+.nav{position:sticky;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-top:1px solid var(--line);z-index:5}
+.nav button{border:0;background:none;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--soft);cursor:pointer}
+.nav button svg{width:26px;height:26px}
+.nav button[aria-current=page]{color:var(--blue)}
+
+/* cards */
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 4px 18px rgba(11,42,158,.08);margin-bottom:14px}
+.card h2{font-size:24px;margin-bottom:8px}
+.card h3{font-size:18px;margin:0 0 6px}
+.hint{font-size:14px;color:var(--soft)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.fig{background:var(--zone);border-radius:16px;padding:12px 14px}
+.fig .v{font:700 28px "Space Grotesk",sans-serif;color:var(--blue)}
+.fig .k{font-weight:600;font-size:15px}
+.fig .s{font-size:13px;color:var(--soft)}
+.medal{text-align:center;font-size:13px;font-weight:600}
+.medal svg{width:76px;height:76px;display:block;margin:0 auto 4px}
+.medal.off{opacity:.35;filter:grayscale(1)}
+.medal small{display:block;font-weight:400;color:var(--soft)}
+details{background:var(--zone);border-radius:14px;padding:12px 14px;margin-top:10px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+.gl p{margin:8px 0;font-size:15px}
+.gl b{display:block}
+input[type=search],input[type=number],textarea,select{font:inherit;font-size:16px;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+
+/* lesson player */
+.player{display:block}
+.player[hidden]{display:none}
+.sheet{width:100%;max-width:560px;min-height:100vh;margin:0 auto;background:var(--sky2);display:flex;flex-direction:column;animation:up .35s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.ph{position:sticky;top:0;z-index:6;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;display:flex;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--line)}
+.x{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:var(--zone);cursor:pointer;display:grid;place-items:center}
+.x svg{width:20px;height:20px}
+.segs{flex:1;display:flex;gap:4px}
+.segs i{flex:1;height:8px;border-radius:5px;background:var(--line)}
+.segs i.on{background:var(--blue)}
+.segs i.ok{background:var(--gold)}
+.pxp{flex:none;font-weight:700;color:var(--gold2);font-size:15px}
+.pb{flex:1;padding:18px 16px 24px}
+.pf{position:sticky;bottom:0;z-index:6;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.lc{animation:slide .3s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.lc .kick{font-size:14px;color:var(--soft);margin-bottom:6px}
+.lc h2{font-size:26px;margin-bottom:12px}
+.lc p{margin:0 0 12px}
+.lc ul{padding-left:20px;margin:0 0 12px}
+.lc li{margin-bottom:6px}
+.note{background:var(--zone);border-radius:16px;padding:14px 16px;margin:12px 0}
+.note.story{background:#fff;border:2px solid var(--gold)}
+.note.warn{background:#fff3c4}
+.note b:first-child{display:block;margin-bottom:4px}
+.opt{display:block;width:100%;text-align:left;min-height:56px;padding:12px 16px;margin-bottom:10px;border-radius:16px;border:2px solid var(--line);background:#fff;cursor:pointer;font-size:16.5px;box-shadow:0 3px 0 var(--line)}
+.opt.right{border-color:var(--good);background:#e6f6ec;box-shadow:0 3px 0 var(--good)}
+.opt.wrong{border-color:var(--bad);background:#fdecec;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{border-radius:14px;padding:12px 14px;margin-top:6px;font-size:15.5px}
+.fb.ok{background:#e6f6ec;color:#05522b}
+.fb.no{background:#fdecec;color:#8a1616}
+.rows{display:grid;gap:8px;margin-top:10px}
+.row{font-size:14px}
+.row .lab{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}
+.track{height:14px;border-radius:8px;background:var(--line);position:relative;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--blue);transition:width .3s}
+.track i.inv{background:#9aa6c4}
+.track i.loss{background:var(--bad)}
+.sl{display:grid;gap:2px;margin-bottom:10px}
+.sl span{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+.sl output{font-weight:700;color:var(--ink)}
+input[type=range]{width:100%;height:36px;accent-color:var(--blue)}
+.out{font-weight:700;font-size:17px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;cursor:pointer;font-size:15px;font-weight:600}
+.chip[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.msg{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.msg .from{font-size:13px;color:var(--soft)}
+.plan{display:grid;gap:10px;margin-top:12px}
+.plan div{background:#fff;border-radius:14px;padding:12px 14px;border:2px solid var(--line)}
+.plan b{display:block}
+.reward{text-align:center;padding-top:10px}
+.reward .coin{width:120px;height:120px;margin:0 auto 10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 45%,var(--gold2));display:grid;place-items:center;font:700 30px "Space Grotesk",sans-serif;color:#5a3d00;box-shadow:inset 0 -8px 0 rgba(0,0,0,.12),0 10px 30px rgba(224,164,0,.4);animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3) rotate(-30deg)}to{transform:none}}
+.recap{text-align:left;background:#fff;border-radius:16px;padding:14px 16px;margin-top:14px}
+.recap ul{margin:6px 0 0;padding-left:20px}
+.toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:40;pointer-events:none;animation:toast 2.4s forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30;width:100%;height:100%}
+.chat{display:grid;gap:10px;margin:12px 0}
+.bub{border-radius:16px;padding:12px 14px;white-space:pre-wrap}
+.bub.u{background:var(--blue);color:#fff;justify-self:end;max-width:85%}
+.bub.a{background:#fff;border:1px solid var(--line)}
+.ask{display:grid;gap:10px}
+.welcome{position:fixed;inset:0;z-index:25;background:rgba(8,20,70,.55);display:flex;justify-content:center;align-items:flex-start;padding:70px 20px 20px;overflow-y:auto}
+.welcome[hidden]{display:none}
+.welcome .card{max-width:420px;text-align:center;animation:pop .5s ease-out}
+.welcome svg{width:110px;height:110px}
+@media(min-width:900px){#app{max-width:760px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <div class="lv" id="lv" aria-label="Level">1</div>
+    <div class="xpw"><small><span id="lvname">Beginner</span><span id="xptext">0 XP</span></small><div class="xpb"><i id="xpbar"></i></div></div>
+    <div class="stat" title="Day streak" aria-label="Day streak"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 5.5 5 10.5A5 5 0 0 1 7 13c0-2 1-3.5 2-4.5.3 2 1.3 3 2.3 3.2C11 9 11 5 12 2z" fill="#ff8a3d"/><path d="M12 13c.5 1.6 2 2.2 2 4a2 2 0 0 1-4 0c0-1 .5-1.6 1-2 .2.7.6 1 1 1-.2-1-.3-2 0-3z" fill="#ffd76a"/></svg><span id="streak">0</span></div>
+    <div class="stat" title="Badges" aria-label="Badges"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="7" fill="#f2c14e"/><path d="M12 6l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3L7.7 9.1l3-.4z" fill="#fff"/><path d="M8 16l-2 6 3-1.5L11 22l1-5zM16 16l2 6-3-1.5L13 22l-1-5z" fill="#1240e0"/></svg><span id="bcount">0</span></div>
+  </header>
+
+  <main>
+    <section class="view" id="v-map" aria-label="Map">
+      <canvas id="world" aria-label="3D map of twelve lesson islands"></canvas>
+      <div id="flat"></div>
+      <div class="maphint" id="maphint">Drag to look around · tap an island or use the arrows</div>
+      <div class="mission" id="mission"></div>
+    </section>
+
+    <section class="view" id="v-badges" hidden aria-label="Badges">
+      <div class="card"><h2>Your badges</h2><p class="hint">Finish lessons, answer on the first try and keep a daily streak to collect them all.</p><div class="grid2" id="medals" style="margin-top:12px"></div></div>
+      <div class="card"><h3>Your progress</h3><div id="stats"></div>
+        <button class="big ghost" id="peek" type="button" style="margin-top:12px">Unlock all islands</button>
+        <p class="hint" style="margin-top:8px">For people who already know the basics and want to jump ahead.</p></div>
+    </section>
+
+    <section class="view" id="v-sheet" hidden aria-label="Cheat sheet">
+      <div class="card">
+        <h2>India's money numbers</h2>
+        <p class="hint" id="live-note">Checked on 31 Dec 2026. These change, so look again before you invest.</p>
+        <div class="grid2" id="figs" style="margin-top:12px"></div>
+      </div>
+      <div class="card"><h2>Cheat sheet</h2><div id="cheat"></div></div>
+      <div class="card"><h2>Glossary</h2><label for="gq" class="hint">Search a word</label><input id="gq" type="search" placeholder="For example: NAV"><div class="gl" id="gl"></div></div>
+      <div class="card">
+        <p class="hint" style="margin-top:0">This course is for learning only, not personal financial advice. People in the stories are made-up examples. For your own decisions, check official sources or a SEBI-registered investment adviser.</p>
+        <details><summary>Sources (checked 31 Dec 2026)</summary><ul class="hint" id="srcs"></ul></details>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="nav" aria-label="Sections">
+    <button type="button" data-v="map" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Map</button>
+    <button type="button" data-v="badges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8"/></svg>Badges</button>
+    <button type="button" data-v="sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Cheat sheet</button>
+  </nav>
+</div>
+
+<div class="player" id="player" hidden role="region" aria-label="Lesson">
+  <div class="sheet">
+    <div class="ph"><button class="x" id="pclose" type="button" aria-label="Close lesson"><svg viewBox="0 0 24 24" stroke="#0c1230" stroke-width="2.5" fill="none"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="segs" id="segs"></div><div class="pxp" id="pxp"></div></div>
+    <div class="pb" id="pbody"></div>
+    <div class="pf"><button class="big" id="pnext" type="button">Continue</button></div>
+  </div>
+</div>
+
+<div class="welcome" id="welcome" hidden>
+  <div class="card">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="96" rx="44" ry="12" fill="#1240e0"/><ellipse cx="60" cy="90" rx="44" ry="12" fill="#5fb85a"/><circle cx="60" cy="58" r="26" fill="#ff6f59"/><circle cx="51" cy="54" r="6" fill="#fff"/><circle cx="69" cy="54" r="6" fill="#fff"/><circle cx="52" cy="55" r="3" fill="#0c1230"/><circle cx="70" cy="55" r="3" fill="#0c1230"/><path d="M52 67q8 6 16 0" stroke="#0c1230" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="96" cy="30" r="12" fill="#f2c14e"/><circle cx="22" cy="40" r="8" fill="#f2c14e"/></svg>
+    <h2>Welcome to Money Island</h2>
+    <p>Hop across 12 islands. Each one is a 10-minute lesson on saving and investing in India, made for total beginners.</p>
+    <p class="hint">Earn XP for every right answer, level up, keep a daily streak and collect badges. One island at a time, so it never gets too much.</p>
+    <button class="big gold" id="wgo" type="button">Let's go</button>
+  </div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+{
+const KEY = "money-island-v1";
+const $ = id => document.getElementById(id);
+const rs = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sip(p, r, y) { const i = r / 1200, n = Math.round(y * 12); return i === 0 ? p * n : p * ((1 + i) ** n - 1) / i * (1 + i); }
+function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+/* ================= CONTENT ================= */
+const story = (t, b) => `<div class="note story"><b>${t}</b>${b}</div>`;
+const note = (t, b, c = "") => `<div class="note ${c}"><b>${t}</b>${b}</div>`;
+const slider = (id, label, min, max, step, val, fmt) => `<label class="sl" for="${id}"><span>${label}<output id="${id}-o"></output></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" data-fmt="${fmt}"></label>`;
+
+const L = [
+{id:"why", t:"Saving vs investing", m:"8 min", cards:[
+`<h2>Why bother?</h2><p>A plate of biryani that cost ₹200 last year costs about ₹212 now. Money that just sits still buys a little less every year.</p>${story("Meet Ananya, 23, first job in Pune","She earns ₹35,000 a month. After rent and food, ₹6,000 is left. It sits in her savings account and somehow disappears by the 25th.")}<p>This course helps people like Ananya make that money safe first, and then make it grow.</p>`,
+`<h2>Saving vs investing</h2><p><b>Saving</b> means keeping money safe. <b>Investing</b> means letting someone use your money (a bank, the government, companies) so they pay you for it. That payment is your <b>return</b>.</p>${note("The order matters","Safe money first. Growth money second.")}`,
+`<h2>Three places money can go</h2><ul><li><b>Lend it:</b> FDs, post office schemes, PPF. Fixed interest, low risk.</li><li><b>Own part of businesses:</b> shares, usually through mutual funds. Grows when companies grow. Higher risk.</li><li><b>Own things:</b> gold, property. Prices go up and down.</li></ul>`],
+recap:["Saving keeps money safe; investing helps it grow.","You either lend money (fixed interest) or own a piece of something (changing value).","Safety first, growth second."],
+q:[{p:"You put ₹10,000 in a bank FD. What are you doing?",o:["Owning part of the bank","Lending money to the bank for interest","Buying gold"],a:1,w:"An FD is a loan from you to the bank. The bank pays you fixed interest."},
+{p:"Which comes first?",o:["Investing in shares","Keeping safe emergency money","Buying gold"],a:1,w:"Safe emergency money comes first, so you never have to sell investments in a hurry."}]},
+
+{id:"inflation", t:"Inflation: the silent leak", m:"9 min", cards:[
+`<h2>Prices keep rising</h2><p><b>Inflation</b> is how fast prices rise each year. India's retail inflation was <b>6.17% in November 2026</b>, and food prices rose about 9%.</p><p>So things that cost ₹100 a year ago now cost about ₹106.</p>`,
+`<h2>Real return</h2><p>Your <b>real return</b> is what you earn after tax, minus inflation.</p><ul><li>Savings account at 3%: about <b>−3.8%</b> real.</li><li>FD at 6.5% in the 20% tax slab: about <b>−1%</b> real.</li><li>PPF at 7.1%, tax-free: about <b>+0.9%</b> real.</li></ul>${note("What it means","Safe money barely keeps up with prices right now. Fine for emergencies, not enough for long-term goals.")}`,
+`<h2>Try it: does an FD beat prices?</h2>${slider("i-amt","Amount",10000,1000000,10000,100000,"rs")}${slider("i-rate","FD rate",3,9,0.1,6.5,"pct")}<label class="sl" for="i-tax"><span>Your tax slab</span><select id="i-tax"><option value="0">0% (income up to ₹12 lakh, new regime)</option><option value="10">10%</option><option value="20" selected>20%</option><option value="30">30%</option></select></label>${slider("i-inf","Inflation",2,10,0.1,6.2,"pct")}${slider("i-yrs","Years",1,30,1,5,"yrs")}<div class="out" id="i-out"></div><div class="rows" id="i-rows"></div>`],
+recap:["Inflation makes idle money lose value.","Real return = return after tax minus inflation.","Right now, FDs roughly match inflation after tax; PPF is slightly ahead."],
+q:[{p:"Your FD gives 5% after tax and inflation is 6%. Your real return is…",o:["+11%","+1%","−1%"],a:2,w:"5% minus 6% is −1%. The number grows, but prices grow faster."},
+{p:"Why is cash under the mattress a bad long-term plan?",o:["It loses value to inflation","It earns too much interest","It is taxed heavily"],a:0,w:"Cash earns nothing, so inflation slowly shrinks what it can buy."}]},
+
+{id:"compound", t:"Compounding magic", m:"10 min", cards:[
+`<h2>Returns that earn returns</h2><p><b>Compounding</b> means the interest you earn gets added to your money, and next year you earn on that too.</p><p>₹1,00,000 at 10% a year becomes about <b>₹2,59,000</b> in 10 years and about <b>₹6,73,000</b> in 20. The second ten years add far more than the first.</p>${note("Rule of 72","72 ÷ yearly return = years to double. At 8%, about 9 years. At 12%, about 6.")}`,
+`<h2>Two friends, one difference</h2>${story("Ravi vs Meera","Ravi saves ₹2,000 a month from age 22. Meera saves ₹4,000 a month from 32. At 7% a year, by 52 Ravi has put in ₹7.2 lakh and has about <b>₹24.5 lakh</b>. Meera put in ₹9.6 lakh and has about <b>₹21 lakh</b>.")}<p>Ravi wins with less money, because his money had more years. Start small, but start early.</p>`,
+`<h2>Play with a SIP</h2><p>A <b>SIP</b> means putting in the same amount every month.</p>${slider("c-amt","Each month",500,50000,500,2000,"rs")}${slider("c-yrs","Years",1,40,1,15,"yrs")}${slider("c-rate","Return a year",3,14,0.5,7,"pct")}<div class="out" id="c-out"></div><div class="rows" id="c-rows"></div><p class="hint">Grey: what you put in. Blue: growth. A steady rate is only for learning; real returns jump around.</p>`],
+recap:["Compounding = returns earning returns.","Rule of 72: 72 ÷ return = years to double.","Time is your biggest advantage."],
+q:[{p:"Using the Rule of 72, money at 9% a year doubles in about…",o:["4 years","8 years","20 years"],a:1,w:"72 ÷ 9 = 8 years."},
+{p:"What helps compounding the most?",o:["A long time","Checking prices daily","Switching funds often"],a:0,w:"Compounding needs years. Checking and switching often usually hurts."}]},
+
+{id:"risk", t:"Risk and spreading out", m:"9 min", cards:[
+`<h2>Risk and return go together</h2><p><b>Risk</b> means the value can fall, or you might get less than expected. Higher possible returns always come with higher risk.</p><ul><li><b>Savings account:</b> very low risk, 2.5% to 4%.</li><li><b>FD, post office, PPF:</b> very low risk, 6% to 8%.</li><li><b>Gold:</b> medium risk, swings a lot.</li><li><b>Nifty 50 index fund:</b> medium to high risk, about 12% a year over 30 years with big falls.</li></ul>`,
+`<h2>Don't put all eggs in one basket</h2><p><b>Diversification</b> means spreading money out. Own one company and it fails, you lose a lot. A Nifty 50 index fund owns 50 big companies, so one bad company hurts only a little.</p>${note("The real danger","Panic. If your fund falls 30% and you sell in fear, the loss becomes permanent. If falls scare you, keep more in safe options. That's a perfectly good choice.","warn")}`],
+recap:["Risk and return go together.","Spread money across many companies and types.","Take only the risk you can live with calmly."],
+q:[{p:"Someone offers 3% a month, guaranteed. It's most likely…",o:["A great deal","A scam","A government scheme"],a:1,w:"Safe schemes pay 6% to 8% a year. 3% a month with a guarantee is a classic scam sign."},
+{p:"Why is a Nifty 50 index fund less risky than one stock?",o:["It is guaranteed","It spreads money over 50 companies","It never falls"],a:1,w:"It's diversified. It still goes up and down, but one company failing hurts much less."}]},
+
+{id:"time", t:"When do you need it?", m:"8 min", cards:[
+`<h2>The most important question</h2><p>When will you need this money? That's your <b>time horizon</b>.</p><ul><li><b>Anytime (emergency):</b> savings account, sweep-in FD, liquid fund.</li><li><b>1 to 3 years:</b> FD, RD, post office deposit. No shares.</li><li><b>3 to 5 years:</b> mostly FD and post office, a little equity.</li><li><b>7+ years:</b> Nifty 50 index fund, PPF, NPS.</li></ul><p><b>Liquidity</b> is how fast you can get cash out without a loss.</p>`,
+`<h2>See a bad year happen</h2><p>Say you saved ₹3,00,000 for a wedding next year.</p><div class="rows" id="t-rows"></div><p class="hint" style="margin-top:10px">The Nifty 50 fell roughly 60% in 2008 and about 38% in early 2020. Long-term investors recovered. People who needed the money that year didn't have time to.</p>`],
+recap:["Ask first: when will I need this money?","Under 3 years: safe options only.","Equity is for money that can sit 7+ years."],
+q:[{p:"You need money for a house in 2 years. The best fit is…",o:["Nifty 50 index fund","FD, RD or post office deposit","Crypto"],a:1,w:"Two years is short. Safe deposits protect the amount you need."},
+{p:"What does 'liquid' mean?",o:["Easy to turn into cash quickly","Pays high interest","Can't be withdrawn"],a:0,w:"Liquid means you can get your cash fast without a big loss."}]},
+
+{id:"basics", t:"Your safety net", m:"10 min", cards:[
+`<h2>Four steps before investing</h2><ul><li><b>Budget:</b> track every expense for a month, even chai and auto fares. Rule of thumb: 50% needs, 30% wants, 20% saving.</li><li><b>Costly debt:</b> credit cards charge 36% to 45% a year. Clear them first. Plan any future loan EMI into your budget now.</li><li><b>Emergency fund:</b> 6 months of expenses. Aim for 3 months first.</li><li><b>Insurance:</b> health cover of ₹5 to ₹10 lakh. Term life only if someone depends on your income.</li></ul>`,
+`<h2>Why it matters</h2>${story("Karan's bad week","Karan had ₹80,000 in an index fund and no emergency fund. A hospital bill arrived the same week the market fell 30%. He had to sell at the bottom.")}<p>An emergency fund would have let his investment recover. That's why it comes first.</p>`,
+`<h2>Find your emergency target</h2>${slider("e-exp","Monthly expenses",5000,150000,1000,20000,"rs")}${slider("e-emi","Loan EMIs",0,50000,500,0,"rs")}${slider("e-save","You can save a month",500,50000,500,5000,"rs")}<div class="out" id="e-out"></div><p class="hint">Include EMIs: they must be paid even in a bad month.</p>`],
+recap:["Budget, clear costly debt, emergency fund, insurance.","Emergency fund = 6 months of expenses including EMIs.","Plan future EMIs before they start."],
+q:[{p:"Expenses are ₹20,000 a month. A full emergency fund is about…",o:["₹20,000","₹1,20,000","₹5,00,000"],a:1,w:"6 months × ₹20,000 = ₹1,20,000."},
+{p:"A good home for emergency money is…",o:["A liquid fund or savings account","A 15-year PPF","Shares of one company"],a:0,w:"Emergency money must be safe and quick to withdraw."}]},
+
+{id:"safe", t:"Safe options in India", m:"12 min", cards:[
+`<h2>Bank options</h2><ul><li><b>Savings account:</b> 2.5% to 4%. Daily money.</li><li><b>FD (fixed deposit):</b> lend the bank a lump sum for a fixed time. SBI pays 6.5% for 1 to 2 years and 6.65% for 2 to 3 years (from 15 Dec 2026).</li><li><b>RD (recurring deposit):</b> same idea, a fixed amount every month. Great for building a habit.</li></ul>${note("Safety","Bank deposits are insured up to ₹5 lakh per person per bank.")}`,
+`<h2>Government options</h2><ul><li><b>PPF:</b> 7.1%, fully tax-free. ₹500 to ₹1.5 lakh a year, 15-year lock-in, partial withdrawals from year 7.</li><li><b>Post office deposits:</b> 6.9% (1 yr), 7.0% (2 yr), 7.1% (3 yr), 7.5% (5 yr).</li><li><b>NSC:</b> 7.7% for 5 years.</li><li><b>Kisan Vikas Patra:</b> 7.5%, doubles in 115 months.</li><li><b>RBI Floating Rate Bond:</b> 8.05% (Jul to Dec 2026), 7 years.</li></ul><p class="hint">Small savings rates shown are for Oct to Dec 2026 and are reviewed every 3 months.</p>`,
+`<h2>For your family</h2><ul><li><b>Sukanya Samriddhi (8.2%):</b> only for a daughter under 10. Tax-free.</li><li><b>Senior Citizens Savings Scheme (8.2%):</b> only for people 60 and over.</li></ul><p>Most of these open at any post office, through India Post online, or through many banks.</p>`],
+recap:["Safe options pay roughly 6% to 8% today.","FD and RD for 1 to 5 year goals; PPF for 15-year safe growth.","Rates change every quarter: check before you invest."],
+q:[{p:"Which safe option is fully tax-free?",o:["Bank FD","PPF","NSC"],a:1,w:"PPF interest and maturity are tax-free. FD and NSC interest is taxed."},
+{p:"Saving ₹2,000 every month for a 2-year goal. A good fit is…",o:["A recurring deposit","A 15-year PPF","A 7-year RBI bond"],a:0,w:"An RD takes a fixed amount monthly and matches a short goal."}]},
+
+{id:"growth", t:"Mutual funds and SIPs", m:"12 min", cards:[
+`<h2>The words you need</h2><ul><li><b>Mutual fund:</b> many people pool money; a fund house invests it. You own <b>units</b>.</li><li><b>NAV:</b> the price of one unit, updated daily.</li><li><b>Index fund:</b> copies an index. The <b>Nifty 50</b> is India's 50 largest listed companies.</li><li><b>SIP:</b> a fixed amount invested automatically every month.</li></ul>`,
+`<h2>Direct vs regular</h2><p>Every fund has two versions. A <b>regular plan</b> pays an agent a commission every year. A <b>direct plan</b> doesn't, so it costs less.</p><p>The yearly fee is the <b>expense ratio</b>. Nifty 50 index funds charge about 0.10% to 0.25% in direct plans.</p>${slider("f-amt","SIP each month",500,50000,500,5000,"rs")}${slider("f-yrs","Years",1,40,1,20,"yrs")}${slider("f-gap","Extra yearly fee in regular plan",0.2,2,0.1,1,"pct")}<div class="out" id="f-out"></div><p class="hint">Assumes 11% a year before fees, for illustration.</p>`,
+`<h2>How the Nifty 50 has done</h2><p>About 9% a year over the last 5 years, and about 12.4% a year from 1995 to 2026 including dividends. It also fell roughly 60% in 2008 and about 38% in early 2020.</p>${note("Other things to know","<b>Liquid funds</b> pay back in about 1 working day, good for emergencies. <b>Gold ETFs</b> follow gold; keep it to 5% to 10%. <b>NPS</b> is for retirement, mostly locked until 60.")}`],
+recap:["Index fund + SIP + direct plan + low expense ratio.","Equity is for 7+ years and will have big falls.","Liquid funds for emergencies; gold small; NPS for retirement."],
+q:[{p:"Which version of a fund costs less every year?",o:["Regular plan","Direct plan","They're the same"],a:1,w:"Direct plans have no agent commission, so the yearly fee is lower."},
+{p:"What does a Nifty 50 index fund hold?",o:["50 large Indian companies","Only government bonds","Gold"],a:0,w:"It copies the Nifty 50: India's 50 largest listed companies."}]},
+
+{id:"setup", t:"Set it up, step by step", m:"10 min", cards:[
+`<h2>What you need</h2><ul><li><b>PAN:</b> your tax ID.</li><li><b>Aadhaar linked to your mobile</b> and a bank account in your name.</li><li><b>KYC:</b> a one-time identity check, usually online with an Aadhaar OTP and a selfie.</li><li><b>No demat account</b> needed for mutual funds. Use a fund house's own site, MF Central, or a SEBI-registered direct-plan app.</li></ul>`,
+`<h2>Your first SIP</h2><ul><li>Finish KYC on your platform.</li><li>Pick the <b>Direct</b> plan, <b>Growth</b> option (profits stay invested).</li><li>Choose SIP, amount (many start at ₹100 or ₹500) and a date just after payday.</li><li>Approve the one-time bank auto-debit.</li><li>Check every 3 to 6 months, not daily.</li><li>Raise it about 10% each year: a step-up SIP.</li></ul>${note("Safe accounts","FDs and RDs open in your bank app in minutes. PPF and post office deposits open at a post office or online through many banks.")}`],
+recap:["PAN + bank + Aadhaar + one-time KYC.","No demat needed for mutual funds.","Direct, Growth, SIP after payday, review twice a year."],
+q:[{p:"Do you need a demat account for a mutual fund SIP?",o:["Yes, always","No, a mutual fund platform is enough","Only for FDs"],a:1,w:"Mutual funds can be held without demat through a fund platform."},
+{p:"Which option keeps profits invested?",o:["Growth","Dividend payout","Regular"],a:0,w:"Growth reinvests profits, so compounding keeps working."}]},
+
+{id:"tax", t:"Tax basics", m:"9 min", cards:[
+`<h2>Tax in four lines</h2><ul><li><b>FD, RD, NSC interest:</b> taxed at your slab rate every year.</li><li><b>PPF:</b> tax-free.</li><li><b>Equity funds held over 12 months:</b> 12.5% on gains above ₹1.25 lakh a year. Within 12 months: 20%.</li><li><b>Debt funds bought after Apr 2023:</b> your slab rate.</li></ul><p class="hint">Since 1 April 2026, tax runs under the new Income-tax Act, 2025. Rates for 2026-27 stayed the same; section numbers changed.</p>`,
+`<h2>Try it: tax on a fund gain</h2>${slider("x-buy","You invested",10000,2000000,10000,200000,"rs")}${slider("x-sell","You sold for",10000,3000000,10000,350000,"rs")}<div class="chips" role="group" aria-label="How long you held it"><button type="button" class="chip" id="x-long" aria-pressed="true">Held over 12 months</button><button type="button" class="chip" id="x-short" aria-pressed="false">12 months or less</button></div><div class="out" id="x-out"></div>`,
+`<h2>New regime vs old regime</h2><ul><li><b>New regime (default):</b> lower rates, few deductions. Zero tax up to ₹12 lakh income (₹12.75 lakh for salaried people).</li><li><b>Old regime:</b> higher rates, but deductions for PPF, ELSS, NSC (up to ₹1.5 lakh), health insurance, NPS (extra ₹50,000), home and education loan interest.</li></ul><p>Small deductions? The new regime usually wins. Compare both each year on the Income Tax Department's calculator.</p>`],
+recap:["PPF tax-free; FD and debt funds at slab rate.","Equity held 12+ months: 12.5% above ₹1.25 lakh a year.","Compare new and old regime every year."],
+q:[{p:"You sell an equity fund after 2 years with ₹80,000 profit. Tax is…",o:["₹0","₹10,000","₹16,000"],a:0,w:"Long-term equity gains up to ₹1.25 lakh a year are tax-free."},
+{p:"How is FD interest taxed?",o:["Tax-free","At your income tax slab rate","Flat 12.5%"],a:1,w:"FD interest is added to your income and taxed at your slab."}]},
+
+{id:"avoid", t:"Spot the scam", m:"10 min", cards:[
+`<h2>Skip these</h2><ul><li><b>F&amp;O trading:</b> short-term bets on prices. About 9 in 10 individual F&amp;O traders lost money in FY26, about ₹91,685 crore in total.</li><li><b>Intraday trading:</b> buy and sell the same day. Closer to gambling.</li><li><b>Tips on WhatsApp, Telegram, YouTube, Instagram:</b> often "pump and dump".</li><li><b>Crypto hype:</b> can fall 70% or more; gains taxed at a flat 30%.</li><li><b>Insurance that promises returns:</b> low return, low cover.</li></ul>`,
+`<h2>Game: scam or safe?</h2><p class="hint">Tap your answer for each message. +5 XP for each right call.</p><div id="scam"></div>`,
+`<h2>Three safety checks</h2><ul><li>Search any broker or adviser on SEBI's website before trusting them.</li><li>Pay only to validated UPI IDs like <b>name.mf@validicici</b> or <b>name.brk@validhdfc</b>. Your app shows a green thumbs-up. Check IDs on SEBI Check.</li><li>Lost money? Call <b>1930</b> or report at cybercrime.gov.in, and complain on SEBI SCORES.</li></ul>`],
+recap:["No F&O, intraday, tips or crypto hype.","Guaranteed high return = scam.","Check SEBI registration and @valid UPI IDs; report fraud on 1930."],
+q:[{p:"A Telegram group promises 5% a week and asks you to pay a personal UPI ID. You…",o:["Pay a small amount to test","Walk away and report it","Share it with friends"],a:1,w:"Guaranteed returns plus a personal UPI ID are two scam signs at once."},
+{p:"A real mutual fund's UPI ID looks like…",o:["rahul123@okbank","fundname.mf@validbank","pay@anything"],a:1,w:"SEBI-registered funds use validated IDs with .mf and @valid."}]},
+
+{id:"plan", t:"Build your own plan", m:"12 min", cards:[
+`<h2>Your plan builder</h2><p class="hint">Move the sliders to match your life. Nothing you enter leaves this page.</p>${slider("p-exp","Monthly expenses",5000,150000,1000,20000,"rs")}${slider("p-emi","Loan EMIs, now or soon",0,50000,500,0,"rs")}${slider("p-have","Emergency savings you have",0,1000000,5000,0,"rs")}${slider("p-save","You can save a month",500,100000,500,5000,"rs")}${slider("p-goal","Your goal amount",50000,5000000,10000,300000,"rs")}${slider("p-yrs","Years until the goal",1,30,1,3,"yrs")}<div class="plan" id="p-out"></div><p class="hint">Rules of thumb for learning, not personal advice.</p>`,
+`<h2>Rules that never change</h2><ul><li>Never use emergency or short-goal money for shares, F&amp;O or crypto.</li><li>Each raise or bonus: save part of it before you spend it.</li><li>Review every 3 months: emergency fund, loans, goal date.</li></ul><h3>Keep learning</h3><ul><li><a href="https://investor.sebi.gov.in">SEBI investor education</a> and the SEBI Saa₹thi app</li><li><a href="https://www.mutualfundssahihai.com">Mutual Funds Sahi Hai</a></li><li><a href="https://zerodha.com/varsity">Zerodha Varsity</a>: the Personal Finance module</li><li>Book: "Let's Talk Money" by Monika Halan</li></ul>`],
+recap:["Emergency fund first, then goals matched to their time.","Short goals stay safe; long goals can use index funds.","Review every 3 months; step up as income grows."],
+q:[{p:"Your goal is in 2 years. Where should that money go?",o:["Nifty 50 index fund","RD, FD or post office deposit","F&O trading"],a:1,w:"Short goals need safe options whose value doesn't drop."},
+{p:"A loan EMI starts in 8 months. The smart move now?",o:["Ignore it until then","Find the EMI and plan it into your budget","Put everything in shares"],a:1,w:"Knowing the EMI now lets you build a budget and emergency fund around it."}]}
+];
+
+const SCAMS = [
+  {f:"WhatsApp group 'Stock Gurus VIP'", t:"Guaranteed 5% profit every week. Pay ₹4,999 to rahulk99@okaxis to join.", s:1, w:"Guaranteed weekly profit and a personal UPI ID. Classic scam."},
+  {f:"SMS from your bank", t:"Your SIP of ₹2,000 was processed on the 5th. No action needed.", s:0, w:"A plain confirmation that asks for nothing. Still check in your bank or fund app, not via a link."},
+  {f:"Caller says 'SEBI officer'", t:"Your demat account is blocked. Share the OTP we just sent to unlock it.", s:1, w:"Nobody genuine ever asks for an OTP. SEBI never calls for one."},
+  {f:"Instagram ad", t:"Double your money in 90 days with our AI trading app. Download from this link.", s:1, w:"Doubling in 90 days isn't possible safely, and unknown apps can steal your data."},
+  {f:"Mutual fund payment page", t:"Pay your SIP to abcfund.mf@validhdfc. Your UPI app shows a green thumbs-up.", s:0, w:"A validated .mf@valid ID with the thumbs-up is what SEBI-registered funds use."}
+];
+
+const BADGES = [
+  {id:"first", n:"First step", d:"Finish your first island", c:"#1240e0", ok:() => S.done.length >= 1},
+  {id:"infl", n:"Inflation fighter", d:"Finish the inflation island", c:"#ff6f59", ok:() => S.done.includes("inflation")},
+  {id:"comp", n:"Compounder", d:"Finish compounding", c:"#0b8a4a", ok:() => S.done.includes("compound")},
+  {id:"net", n:"Safety net", d:"Finish your safety net", c:"#0aa1c7", ok:() => S.done.includes("basics")},
+  {id:"sharp", n:"Sharp mind", d:"10 answers right first try", c:"#7a5af8", ok:() => Object.keys(S.first).length >= 10},
+  {id:"scam", n:"Scam buster", d:"Call all 5 scam messages right", c:"#d32f2f", ok:() => SCAMS.every((m, i) => S.scam[i] === m.s)},
+  {id:"half", n:"Halfway hero", d:"Finish 6 islands", c:"#e0a400", ok:() => S.done.length >= 6},
+  {id:"streak", n:"3-day streak", d:"Learn 3 days in a row", c:"#ff8a3d", ok:() => streak() >= 3},
+  {id:"grad", n:"Money graduate", d:"Finish all 12 islands", c:"#0b2a9e", ok:() => S.done.length >= L.length}
+];
+const LEVELS = ["Beginner","Saver","Planner","Smart saver","Investor","Money pro","Money master"];
+
+let FIGS = [
+  {k:"Inflation", v:"6.17%", s:"Retail inflation, Nov 2026", u:"https://pib.gov.in/PressReleasePage.aspx?PRID=2349348"},
+  {k:"RBI repo rate", v:"6.00%", s:"Raised in Dec 2026", u:"https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64220"},
+  {k:"PPF", v:"7.1%", s:"Tax-free, Oct to Dec 2026", u:"https://www.businesstoday.in/personal-finance/story/small-savings-scheme-interest-rates-unchanged-for-q3-fy27-check-ppf-scss-ssy-rates-558892-2026-09-30"},
+  {k:"SBI FD 1 to 2 yrs", v:"6.50%", s:"From 15 Dec 2026", u:"https://upstox.com/news/personal-finance/investing/state-bank-of-india-hikes-fixed-deposit-rates-by-up-to-30-bps-check-revised-sbi-fd-interest-rates-for-general-and-senior-citizens-effective-15-december-2026/article-205028/"}
+];
+const CHEAT = [
+  ["Order of steps","Track spending · clear costly debt · 6-month emergency fund · health and term insurance · then invest monthly"],
+  ["Match money to time","Under 3 years: savings, liquid fund, FD, RD, post office. 7+ years: Nifty 50 index fund plus PPF or NPS"],
+  ["Safe rates (Dec 2026)","PPF 7.1% tax-free · post office 2 to 3 yr 7.0% to 7.1% · SBI FD 6.5% · NSC 7.7% · RBI floating bond 8.05%"],
+  ["Growth rules","Index fund, direct, growth · expense ratio 0.20% or less · SIP monthly, step up 10% a year · never stop in a fall"],
+  ["Tax","FD interest at slab · PPF tax-free · equity over 12 months 12.5% above ₹1.25 lakh a year · under 12 months 20%"],
+  ["Scam alarm","Guaranteed returns · act-now pressure · paying a person's UPI · OTP requests · check @valid IDs · call 1930"]
+];
+const G = [["Annuity","A product that pays you a fixed pension every month, bought with a lump sum."],["Capital gain","Profit when you sell for more than you paid."],["Compounding","Earning returns on past returns, so growth speeds up."],["Debt fund","A mutual fund that lends to the government, banks and companies."],["Demat account","Holds shares and ETFs in electronic form."],["Direct plan","Mutual fund version with no agent commission."],["Diversification","Spreading money to reduce risk."],["EMI","The fixed monthly payment on a loan."],["Emergency fund","Safe money worth about 6 months of expenses."],["Equity","Owning part of a company, directly or through funds."],["ETF","A fund you buy and sell like a share."],["Expense ratio","A fund's yearly fee as a % of your money."],["F&O","Futures and options: short-term bets on prices."],["FD","Fixed deposit: a lump sum lent to a bank at a fixed rate."],["Index fund","A fund that copies an index like the Nifty 50."],["Inflation","How fast prices rise each year."],["KYC","One-time identity check to invest."],["Liquid fund","Very short-term debt fund; money back in about 1 day."],["Liquidity","How fast you can get cash without a loss."],["Lock-in","Time during which you can't withdraw."],["NAV","Price of one unit of a mutual fund."],["Nifty 50","India's 50 largest listed companies."],["NPS","National Pension System: retirement account, mostly locked to 60."],["PAN","Your tax ID."],["PPF","15-year government savings account, tax-free."],["RD","Recurring deposit: a fixed amount saved monthly."],["Real return","Return after tax minus inflation."],["Regular plan","Mutual fund version with an agent's yearly commission."],["Repo rate","RBI's lending rate to banks; loan and FD rates follow it."],["Risk","Chance of losing value or getting less than expected."],["SIP","A fixed amount invested automatically every month."],["Step-up SIP","Raising your SIP each year, often by 10%."],["Sweep-in FD","An FD linked to savings that moves money in and out by itself."],["Time horizon","Years until you need the money."],["TDS","Tax the bank takes out before paying interest."]];
+const SRC = [["Retail inflation, Nov 2026 (PIB)","https://pib.gov.in/PressReleasePage.aspx?PRID=2349348"],["RBI monetary policy, Dec 2026","https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64220"],["Small savings rates, Oct to Dec 2026 (Business Today)","https://www.businesstoday.in/personal-finance/story/small-savings-scheme-interest-rates-unchanged-for-q3-fy27-check-ppf-scss-ssy-rates-558892-2026-09-30"],["SBI FD rates from 15 Dec 2026 (Upstox)","https://upstox.com/news/personal-finance/investing/state-bank-of-india-hikes-fixed-deposit-rates-by-up-to-30-bps-check-revised-sbi-fd-interest-rates-for-general-and-senior-citizens-effective-15-december-2026/article-205028/"],["RBI Floating Rate Savings Bond rate (Angel One)","https://www.angelone.in/news/economy/rbi-floating-rate-savings-bond-interest-rate-kept-at-8-percent-for-july-december-2026"],["Nifty 50 index fund costs and returns (INDmoney)","https://www.indmoney.com/mutual-funds/equity/nifty-50-index-funds"],["Nifty 50 long-term returns (Multibagg)","https://www.multibagg.ai/market-pulse/articles/cagr-vs-absolute-return-cmu2bf0tl00020agmhripjnqq"],["Nifty 50 from the 2008 peak (Finnovate)","https://www.finnovate.in/learn/blog/nifty-20-year-cagr-below-10-percent-history"],["Mutual fund tax 2026-27 (Outlook Money)","https://www.outlookmoney.com/invest/mutual-funds/tax-reckoner-2026-27-how-mutual-fund-investments-will-be-taxed-after-budget"],["Income tax slabs 2026-27 (Business Today)","https://www.businesstoday.in/personal-finance/tax/story/tax-slabs-fy-2026-27-what-budget-2026-changed-for-individual-taxpayers-and-which-regime-works-best-514044-2026-02-01"],["Income-tax Act, 2025 (Income Tax Department)","https://www.incometaxindia.gov.in/w/income-tax-act-2025-comes-into-force-from-1st-april-2026"],["Sovereign Gold Bonds status (GoldenPi)","https://goldenpi.com/blog/bond-news/sovereign-gold-bond-scheme-discontinued-for-new-issues/"],["F&O losses in FY26 (Business Today)","https://www.businesstoday.in/personal-finance/story/87-7-of-fo-traders-lost-money-in-fy26-despite-sebi-curbs-why-retail-investors-keep-losing-567419-2026-11-14"],["Validated UPI IDs and SEBI Check (Groww)","https://groww.in/blog/what-are-validated-upi-handles-and-sebi-check-tool"]];
+
+/* ================= STATE ================= */
+let S = {done:[], xp:0, first:{}, tried:{}, scam:{}, calc:{}, days:[], badges:[], peek:false, sel:0, welcomed:false};
+function load(d) { if (d && Array.isArray(d.done)) S = Object.assign(S, d); }
+try { load(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const isOpen = i => S.peek || i === 0 || S.done.includes(L[i - 1].id) || S.done.includes(L[i].id);
+const nextIdx = () => { const i = L.findIndex(l => !S.done.includes(l.id)); return i < 0 ? L.length - 1 : i; };
+function streak() {
+  const set = new Set(S.days); let n = 0; const d = new Date();
+  const key = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+  if (!set.has(key(d))) d.setDate(d.getDate() - 1);
+  while (set.has(key(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function markDay() { const t = today(); if (!S.days.includes(t)) { S.days.push(t); if (S.days.length > 60) S.days = S.days.slice(-60); } }
+function addXP(n, why) { S.xp += n; save(); hud(); toast(`+${n} XP${why ? " · " + why : ""}`); }
+function newBadges() {
+  const got = [];
+  BADGES.forEach(b => { if (!S.badges.includes(b.id) && b.ok()) { S.badges.push(b.id); got.push(b); } });
+  if (got.length) save();
+  return got;
+}
+
+/* ================= UI helpers ================= */
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
+function hud() {
+  const lvl = Math.floor(S.xp / 100) + 1;
+  $("lv").textContent = lvl;
+  $("lvname").textContent = LEVELS[Math.min(LEVELS.length - 1, lvl - 1)];
+  $("xptext").textContent = `${S.xp} XP · ${100 - S.xp % 100} to level ${lvl + 1}`;
+  $("xpbar").style.width = (S.xp % 100) + "%";
+  $("streak").textContent = streak();
+  $("bcount").textContent = S.badges.length;
+}
+function medal(b, on) {
+  return `<div class="medal ${on ? "" : "off"}"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M26 50 18 76l12-6 8 10 4-26zM54 50l8 26-12-6-8 10-4-26z" fill="${b.c}" opacity=".8"/><circle cx="40" cy="34" r="28" fill="#f2c14e"/><circle cx="40" cy="34" r="22" fill="${b.c}"/><path d="M40 20l4 8.5 9.3 1.2-6.8 6.5 1.7 9.2L40 41l-8.2 4.4 1.7-9.2-6.8-6.5 9.3-1.2z" fill="#fff"/></svg>${b.n}<small>${b.d}</small></div>`;
+}
+function drawBadges() {
+  $("medals").innerHTML = BADGES.map(b => medal(b, S.badges.includes(b.id))).join("");
+  $("stats").innerHTML = `<p style="margin:0">${S.done.length} of ${L.length} islands done · ${S.xp} XP · ${Object.keys(S.first).length} answers right first try · day streak: ${streak()}.</p>`;
+  $("peek").textContent = S.peek ? "Lock islands in order again" : "Unlock all islands";
+}
+function drawSheet() {
+  $("figs").innerHTML = FIGS.map(f => `<div class="fig"><div class="k">${esc(f.k)}</div><div class="v">${esc(f.v)}</div><div class="s">${esc(f.s)}</div>${/^https:\/\//.test(f.u || "") ? `<a href="${esc(f.u)}" style="font-size:13px">Source</a>` : ""}</div>`).join("");
+  $("cheat").innerHTML = CHEAT.map(([h, t]) => `<div class="note"><b>${h}</b>${t}</div>`).join("");
+  $("srcs").innerHTML = SRC.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join("");
+  drawGloss();
+}
+function drawGloss() {
+  const q = $("gq").value.trim().toLowerCase();
+  $("gl").innerHTML = G.filter(([w, d]) => !q || (w + " " + d).toLowerCase().includes(q)).map(([w, d]) => `<p><b>${w}</b>${d}</p>`).join("") || `<p class="hint">No match. Try a shorter word.</p>`;
+}
+function mission() {
+  const i = Math.max(0, Math.min(L.length - 1, S.sel)), l = L[i], d = S.done.includes(l.id), o = isOpen(i);
+  $("mission").innerHTML = `<div class="top"><div class="badge-n ${d ? "done" : o ? "" : "lock"}">${d ? "✓" : i + 1}</div><div><h2>${l.t}</h2><p>Island ${i + 1} of ${L.length} · ${l.m} · ${d ? "done, play again any time" : o ? "+50 XP" : "finish island " + i + " to unlock"}</p></div></div>
+  <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px"><button class="big ghost" id="prevI" type="button" aria-label="Previous island" ${i === 0 ? "disabled" : ""}>‹</button><button class="big ${d ? "ghost" : "gold"}" id="play" type="button" ${o ? "" : "disabled"}>${d ? "Play again" : S.done.length === 0 && i === 0 ? "Start lesson 1" : "Play"}</button><button class="big ghost" id="nextI" type="button" aria-label="Next island" ${i === L.length - 1 ? "disabled" : ""}>›</button></div>`;
+}
+function select(i) { S.sel = i; save(); mission(); world.focus?.(i); }
+
+/* ================= Tabs ================= */
+let tab = "map";
+function show(v) {
+  tab = v;
+  document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
+  document.querySelectorAll(".nav button").forEach(b => b.dataset.v === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  if (v === "badges") drawBadges();
+  window.scrollTo(0, 0);
+  world.run?.(v === "map" && $("player").hidden);
+}
+
+/* ================= Lesson player ================= */
+let P = null; // {i, step, steps:[]}
+function openLesson(i) {
+  if (!isOpen(i)) return;
+  const l = L[i];
+  const steps = l.cards.map(h => ({k:"card", h})).concat(l.q.map((q, qi) => ({k:"quiz", q, qi}))).concat([{k:"done"}]);
+  P = {i, step: 0, steps, earned: 0, ans: {}};
+  $("player").hidden = false; $("app").hidden = true; world.run?.(false); window.scrollTo(0, 0);
+  drawStep();
+}
+function closeLesson() { $("player").hidden = true; $("app").hidden = false; window.scrollTo(0, 0); P = null; world.run?.(tab === "map"); mission(); hud(); }
+function drawStep() {
+  const l = L[P.i], st = P.steps[P.step];
+  $("segs").innerHTML = P.steps.map((s, k) => `<i class="${k < P.step ? "ok" : k === P.step ? "on" : ""}"></i>`).join("");
+  $("pxp").textContent = P.earned ? `+${P.earned} XP` : "";
+  const body = $("pbody"), btn = $("pnext");
+  btn.disabled = false; btn.classList.remove("gold");
+  if (st.k === "card") {
+    body.innerHTML = `<div class="lc"><div class="kick">Island ${P.i + 1} · ${l.t}</div>${st.h}</div>`;
+    btn.textContent = "Continue";
+    setupCalcs();
+  } else if (st.k === "quiz") {
+    const a = P.ans[st.qi];
+    body.innerHTML = `<div class="lc"><div class="kick">Quick check ${st.qi + 1} of ${l.q.length}</div><h2>${st.q.p}</h2>${st.q.o.map((o, oi) => `<button type="button" class="opt ${a && a.picked.includes(oi) ? (oi === st.q.a ? "right" : "wrong") : ""}" data-o="${oi}">${o}</button>`).join("")}<div id="qfb">${a ? fb(st.q, a) : ""}</div></div>`;
+    btn.textContent = "Continue"; btn.disabled = !(a && a.right);
+  } else {
+    const fresh = !S.done.includes(l.id);
+    if (fresh) { S.done.push(l.id); markDay(); S.xp += 50; P.earned += 50; S.sel = Math.min(L.length - 1, P.i + 1); save(); }
+    const got = newBadges();
+    $("pxp").textContent = P.earned ? `+${P.earned} XP` : "";
+    body.innerHTML = `<div class="lc reward"><div class="coin">+${P.earned}</div><h2>${fresh ? "Island complete!" : "Nice review!"}</h2><p class="hint">${fresh ? `You earned ${P.earned} XP${P.i < L.length - 1 ? " and unlocked the next island." : ". You finished the whole course!"}` : "You already finished this island."}</p>
+    ${got.length ? `<div class="grid2" style="margin-top:10px">${got.map(b => medal(b, true)).join("")}</div><p><b>New badge${got.length > 1 ? "s" : ""}!</b></p>` : ""}
+    <div class="recap"><b>Remember</b><ul>${l.recap.map(r => `<li>${r}</li>`).join("")}</ul></div></div>`;
+    btn.textContent = P.i < L.length - 1 ? "Back to the map" : "See your badges"; btn.classList.add("gold");
+    hud();
+    if (fresh) confetti();
+  }
+  window.scrollTo(0, 0);
+}
+function fb(q, a) { return a.right ? `<div class="fb ok"><b>Correct!</b> ${q.w}${a.firstTry ? " <b>+10 XP</b>" : ""}</div>` : `<div class="fb no"><b>Not quite.</b> Have another think and try again.</div>`; }
+$("pbody").addEventListener("click", e => {
+  const o = e.target.closest(".opt");
+  if (o && P) {
+    const st = P.steps[P.step]; if (st.k !== "quiz") return;
+    const a = P.ans[st.qi] || (P.ans[st.qi] = {picked: [], right: false, firstTry: false});
+    if (a.right) return;
+    const oi = +o.dataset.o; if (!a.picked.includes(oi)) a.picked.push(oi);
+    if (oi === st.q.a) {
+      a.right = true;
+      const key = L[P.i].id + ":" + st.qi;
+      if (a.picked.length === 1 && !S.first[key] && !S.tried[key]) { a.firstTry = true; S.first[key] = 1; S.xp += 10; P.earned += 10; save(); hud(); }
+      S.tried[key] = 1; save();
+    } else { S.tried[L[P.i].id + ":" + st.qi] = 1; save(); }
+    drawStep();
+    return;
+  }
+  const sc = e.target.closest("button[data-sc]");
+  if (sc) {
+    const i = +sc.dataset.sc, v = +sc.dataset.v, before = S.scam[i];
+    S.scam[i] = v; save();
+    if (before === undefined && v === SCAMS[i].s) { S.xp += 5; if (P) P.earned += 5; save(); hud(); $("pxp").textContent = `+${P.earned} XP`; }
+    drawScam();
+  }
+});
+$("pnext").addEventListener("click", () => {
+  if (!P || $("pnext").disabled) return;
+  if (P.step < P.steps.length - 1) { P.step++; drawStep(); return; }
+  const was = P.i, last = was === L.length - 1;
+  closeLesson();
+  if (last) show("badges"); else { show("map"); world.hop?.(was, Math.min(L.length - 1, was + 1)); select(Math.min(L.length - 1, was + 1)); }
+});
+$("pclose").addEventListener("click", closeLesson);
+
+/* ================= Calculators ================= */
+const FMT = {rs: v => rs(v), pct: v => (+v).toFixed(1).replace(/\.0$/, "") + "%", yrs: v => v + (v == 1 ? " year" : " years")};
+const val = id => +$(id).value || 0;
+function bars(items, max) { return items.map(([lab, v, base, cls]) => `<div class="row"><div class="lab"><span>${lab}</span><b>${rs(v)}</b></div><div class="track"><i class="${cls || ""}" style="width:${Math.max(0, Math.min(100, v / max * 100))}%"></i>${base ? `<i class="inv" style="width:${Math.min(100, base / max * 100)}%"></i>` : ""}</div></div>`).join(""); }
+function bind(ids, run) {
+  ids.forEach(id => { const el = $(id); if (!el) return; if (S.calc[id] !== undefined) el.value = S.calc[id]; });
+  const go = () => {
+    ids.forEach(id => { const el = $(id); if (!el) return; S.calc[id] = el.value; const o = $(id + "-o"); if (o) o.textContent = FMT[el.dataset.fmt]?.(el.value) ?? el.value; });
+    save(); run();
+  };
+  ids.forEach(id => { const el = $(id); if (el) { el.addEventListener("input", go); el.addEventListener("change", go); } });
+  go();
+}
+function setupCalcs() {
+  if ($("i-amt")) bind(["i-amt","i-rate","i-tax","i-inf","i-yrs"], () => {
+    const p = val("i-amt"), r = val("i-rate"), t = val("i-tax"), inf = val("i-inf"), y = val("i-yrs");
+    const net = r * (1 - t / 100), fv = p * (1 + net / 100) ** y, real = fv / (1 + inf / 100) ** y, cash = p / (1 + inf / 100) ** y;
+    $("i-out").textContent = `After tax you earn ${net.toFixed(2)}% a year. In today's prices your ${rs(p)} is worth about ${rs(real)} after ${y} year${y > 1 ? "s" : ""}.`;
+    $("i-rows").innerHTML = bars([["Cash at home, today's prices", cash], ["FD, today's prices", real], ["FD, number in the bank", fv]], Math.max(fv, p));
+  });
+  if ($("c-amt")) bind(["c-amt","c-yrs","c-rate"], () => {
+    const p = val("c-amt"), y = val("c-yrs"), r = val("c-rate"), v = sip(p, r, y);
+    $("c-out").textContent = `You put in ${rs(p * y * 12)}. It could grow to about ${rs(v)}.`;
+    const pts = [...new Set([Math.ceil(y / 4), Math.ceil(y / 2), Math.ceil(3 * y / 4), y])].filter(x => x > 0);
+    $("c-rows").innerHTML = bars(pts.map(t => [`Year ${t}`, sip(p, r, t), p * t * 12]), v || 1);
+  });
+  if ($("t-rows")) { const a = 300000; $("t-rows").innerHTML = bars([["In an FD at 6.5%", a * 1.065], ["Shares, a normal year", a * 1.11], ["Shares, a bad year (−30%)", a * 0.7, 0, "loss"], ["Shares, a 2008-type year (−55%)", a * 0.45, 0, "loss"]], a * 1.11); }
+  if ($("e-exp")) bind(["e-exp","e-emi","e-save"], () => {
+    const need = (val("e-exp") + val("e-emi")) * 6, s = val("e-save"), m = Math.ceil(need / s);
+    $("e-out").textContent = `Target: ${rs(need)}. Saving ${rs(s)} a month, 3 months' worth takes about ${Math.ceil(m / 2)} months and the full fund about ${m} months.`;
+  });
+  if ($("f-amt")) bind(["f-amt","f-yrs","f-gap"], () => {
+    const p = val("f-amt"), y = val("f-yrs"), g = val("f-gap"), d = sip(p, 10.85, y), r = sip(p, 10.85 - g, y);
+    $("f-out").textContent = `Direct plan: about ${rs(d)}. Regular plan: about ${rs(r)}. The fee costs you about ${rs(d - r)}.`;
+  });
+  if ($("x-buy")) {
+    S.calc.xl = S.calc.xl ?? 1;
+    const flip = v => { S.calc.xl = v; $("x-long").setAttribute("aria-pressed", String(v === 1)); $("x-short").setAttribute("aria-pressed", String(v === 0)); save(); tax(); };
+    const tax = () => {
+      const g = val("x-sell") - val("x-buy"), lt = S.calc.xl === 1;
+      if (g <= 0) { $("x-out").textContent = "No gain, so no tax."; return; }
+      const t = lt ? Math.max(0, g - 125000) * 0.125 : g * 0.2;
+      $("x-out").textContent = `Gain ${rs(g)} · tax about ${rs(t)}` + (lt ? ". The first ₹1,25,000 of long-term gains each year is tax-free." : ". Short-term gains are taxed at 20%.");
+    };
+    $("x-long").onclick = () => flip(1); $("x-short").onclick = () => flip(0);
+    bind(["x-buy","x-sell"], tax); flip(S.calc.xl);
+  }
+  if ($("scam")) drawScam();
+  if ($("p-exp")) bind(["p-exp","p-emi","p-have","p-save","p-goal","p-yrs"], plan);
+}
+function drawScam() {
+  $("scam").innerHTML = SCAMS.map((m, i) => {
+    const pick = S.scam[i];
+    const f = pick === undefined ? "" : `<div class="fb ${pick === m.s ? "ok" : "no"}">${pick === m.s ? "Right! " : "Not quite. "}${m.w}</div>`;
+    return `<div class="msg"><div class="from">${m.f}</div><p style="margin:4px 0 10px">${m.t}</p><div class="chips"><button type="button" class="chip" data-sc="${i}" data-v="1" aria-pressed="${pick === 1}">Scam</button><button type="button" class="chip" data-sc="${i}" data-v="0" aria-pressed="${pick === 0}">Looks safe</button></div>${f}</div>`;
+  }).join("");
+}
+function plan() {
+  const exp = val("p-exp"), emi = val("p-emi"), have = val("p-have"), s = val("p-save"), goal = val("p-goal"), y = val("p-yrs");
+  const need = (exp + emi) * 6, gap = Math.max(0, need - have), mE = Math.ceil(gap / s), left = y * 12 - mE;
+  let where, eq;
+  if (y < 3) { where = "an RD, bank FDs or post office deposits timed to end when you need the money"; eq = 0; }
+  else if (y < 5) { where = "mostly FDs and post office deposits, with up to about 20% in a Nifty 50 index fund"; eq = 20; }
+  else if (y < 7) { where = "about 40% in a Nifty 50 index fund SIP and the rest in PPF, FDs or post office deposits"; eq = 40; }
+  else { where = "about 60% in a Nifty 50 index fund SIP and the rest in PPF or other safe options, if you're calm about ups and downs"; eq = 60; }
+  const rate = 6.5 * (1 - eq / 100) + 10 * eq / 100, got = left > 0 ? sip(s, rate, left / 12) : 0, per = left > 0 ? goal / sip(1, rate, left / 12) : 0;
+  const out = [`<div><b>Step 1 · Emergency fund of ${rs(need)}</b>${gap === 0 ? "Done already. Keep it in a savings account, sweep-in FD or liquid fund." : `${rs(gap)} to go: about ${mE} month${mE > 1 ? "s" : ""} at ${rs(s)} a month. Keep it in a savings account, sweep-in FD or liquid fund.`}</div>`];
+  if (emi > 0) out.push(`<div><b>Every month · EMI of ${rs(emi)} first</b>Pay it on time before saving. If a loan is still in its waiting period, check whether interest is building up; paying that interest early stops the loan growing.</div>`);
+  out.push(left <= 0 ? `<div><b>Step 2 · Your goal needs more time or more saving</b>At this rate the emergency fund takes the whole ${y}-year period. Try saving more, or give the goal more time.</div>` : `<div><b>Step 2 · Goal fund of ${rs(goal)} in ${y} year${y > 1 ? "s" : ""}</b>Then put ${rs(s)} a month into ${where}. That could reach about ${rs(got)}. ${got >= goal ? "You're on track!" : `To reach ${rs(goal)} you'd need about ${rs(per)} a month, so step up whenever income grows.`}</div>`);
+  out.push(`<div><b>Step 3 · Long-term habit</b>Once both are on track, start a small Nifty 50 index fund SIP (direct, growth) with money you won't need for 7+ years. Raise it 10% a year.</div>`);
+  $("p-out").innerHTML = out.join("");
+}
+
+/* ================= Confetti ================= */
+function confetti() {
+  if (reduce) return;
+  try { confettiRun(); } catch (e) {}
+}
+function confettiRun() {
+  const c = $("fx"), x = c.getContext && c.getContext("2d"); if (!x) return; const dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.scale(dpr, dpr);
+  const cols = ["#f2c14e","#1240e0","#ff6f59","#0b8a4a","#ffffff"];
+  const ps = Array.from({length: 110}, () => ({x: innerWidth / 2, y: innerHeight * 0.35, vx: (Math.random() - .5) * 11, vy: -Math.random() * 11 - 3, r: Math.random() * 6 + 3, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6}));
+  let t = 0;
+  (function f() {
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => { p.vy += .32; p.x += p.vx; p.y += p.vy; p.a += .2; x.fillStyle = p.c; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); });
+    if (++t < 110) requestAnimationFrame(f); else x.clearRect(0, 0, innerWidth, innerHeight);
+  })();
+}
+
+/* ================= 3D world ================= */
+const world = {};
+function flatMap() {
+  $("world").style.display = "none"; $("maphint").style.display = "none";
+  const f = $("flat"); f.style.display = "block";
+  const draw = () => { f.innerHTML = L.map((l, i) => { const d = S.done.includes(l.id), o = isOpen(i); return `<button type="button" class="node" data-i="${i}" ${o ? "" : "aria-disabled='true'"}><span class="badge-n ${d ? "done" : o ? "" : "lock"}">${d ? "✓" : i + 1}</span><span><b>${l.t}</b><br><span class="hint">${l.m}</span></span></button>`; }).join(""); };
+  draw();
+  f.addEventListener("click", e => { const b = e.target.closest(".node"); if (b) select(+b.dataset.i); });
+  world.focus = () => draw(); world.hop = () => draw();
+}
+function init3D() {
+  const T = window.THREE, cv = $("world");
+  const R = new T.WebGLRenderer({canvas: cv, antialias: (devicePixelRatio || 1) < 2, powerPreference: "low-power"});
+  R.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
+  const scene = new T.Scene();
+  scene.background = new T.Color(0xaed8ff);
+  scene.fog = new T.Fog(0xaed8ff, 16, 42);
+  const cam = new T.PerspectiveCamera(48, 1, 0.1, 80);
+  scene.add(new T.HemisphereLight(0xffffff, 0x3f6bd6, 0.85));
+  const sun = new T.DirectionalLight(0xffffff, 0.85); sun.position.set(5, 12, 6); scene.add(sun);
+  // water
+  const water = new T.Mesh(new T.PlaneGeometry(80, 140), new T.MeshLambertMaterial({color: 0x3d8bfd}));
+  water.rotation.x = -Math.PI / 2; water.position.set(0, -1.1, -20); scene.add(water);
+  // islands
+  const P3 = i => new T.Vector3(Math.sin(i * 0.95) * 2.4, 0, -i * 3.3);
+  const isl = [], tops = [], trees = [], coinsArr = [];
+  const rockM = new T.MeshLambertMaterial({color: 0x8a6a4a});
+  const topGeo = new T.CylinderGeometry(1.25, 1.15, 0.35, 7), rockGeo = new T.ConeGeometry(1.15, 1.6, 7);
+  const trunkG = new T.CylinderGeometry(0.07, 0.09, 0.45, 6), leafG = new T.ConeGeometry(0.38, 0.8, 7);
+  const coinG = new T.CylinderGeometry(0.32, 0.32, 0.08, 20);
+  const coinM = new T.MeshLambertMaterial({color: 0xf2c14e, emissive: 0x4a3300});
+  const trunkM = new T.MeshLambertMaterial({color: 0x7a5230});
+  const label = (n) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.fillStyle = "#ffffff"; x.beginPath(); x.arc(64, 64, 56, 0, 7); x.fill(); x.lineWidth = 8; x.strokeStyle = "#1240e0"; x.stroke(); x.fillStyle = "#0c1230"; x.font = "bold 64px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, 64, 68); const t = new T.CanvasTexture(c); return new T.Sprite(new T.SpriteMaterial({map: t, depthTest: false})); };
+  L.forEach((l, i) => {
+    const g = new T.Group(); g.position.copy(P3(i)); g.userData.i = i;
+    const top = new T.Mesh(topGeo, new T.MeshLambertMaterial({color: 0xffffff})); g.add(top);
+    const rock = new T.Mesh(rockGeo, rockM); rock.rotation.x = Math.PI; rock.position.y = -0.97; g.add(rock);
+    const tr = new T.Group(); const trunk = new T.Mesh(trunkG, trunkM); trunk.position.y = 0.4; const leaf = new T.Mesh(leafG, new T.MeshLambertMaterial({color: 0x5fb85a})); leaf.position.y = 0.95; tr.add(trunk); tr.add(leaf); tr.position.set(0.7 * (i % 2 ? 1 : -1), 0.15, -0.4); g.add(tr);
+    const coin = new T.Mesh(coinG, coinM); coin.rotation.x = Math.PI / 2; coin.position.set(-0.6 * (i % 2 ? 1 : -1), 0.75, 0.2); g.add(coin);
+    const s = label(i + 1); s.scale.set(0.75, 0.75, 1); s.position.set(0, 1.9, 0); g.add(s);
+    scene.add(g); isl.push(g); tops.push(top); trees.push(tr); coinsArr.push(coin);
+    if (i < L.length - 1) for (let k = 1; k <= 2; k++) { const a = P3(i), b = P3(i + 1), p = a.clone().lerp(b, k / 3); const st = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.12, 8), new T.MeshLambertMaterial({color: 0xe7eefc})); st.position.set(p.x, -0.15, p.z); scene.add(st); }
+  });
+  // clouds
+  const cloudM = new T.MeshLambertMaterial({color: 0xffffff}), clouds = [];
+  for (let k = 0; k < 7; k++) { const c = new T.Group(); for (let j = 0; j < 3; j++) { const s = new T.Mesh(new T.SphereGeometry(0.6 + j * 0.15, 10, 8), cloudM); s.position.set(j * 0.7, (j % 2) * 0.2, 0); c.add(s); } c.position.set((k % 2 ? 6 : -7) + Math.random() * 2, 3.5 + Math.random() * 2, -k * 6 - 2); c.scale.y = 0.6; scene.add(c); clouds.push(c); }
+  // avatar
+  const av = new T.Group();
+  const body = new T.Mesh(new T.SphereGeometry(0.42, 18, 14), new T.MeshLambertMaterial({color: 0xff6f59})); body.position.y = 0.55; av.add(body);
+  const eyeW = new T.MeshLambertMaterial({color: 0xffffff}), eyeB = new T.MeshLambertMaterial({color: 0x0c1230});
+  [-0.15, 0.15].forEach(x => { const e = new T.Mesh(new T.SphereGeometry(0.1, 10, 8), eyeW); e.position.set(x, 0.66, 0.36); av.add(e); const p = new T.Mesh(new T.SphereGeometry(0.05, 8, 6), eyeB); p.position.set(x, 0.66, 0.45); av.add(p); });
+  const shadow = new T.Mesh(new T.CircleGeometry(0.4, 16), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.18})); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.19; av.add(shadow);
+  scene.add(av);
+  let avAt = Math.min(S.sel, L.length - 1), hopT = null;
+  av.position.copy(P3(avAt)).add(new T.Vector3(0, 0.18, 0.35));
+  function paint() {
+    L.forEach((l, i) => {
+      const d = S.done.includes(l.id), o = isOpen(i);
+      tops[i].material.color.setHex(d ? 0xf2c14e : o ? 0xffffff : 0xb9c3dc);
+      trees[i].visible = d; coinsArr[i].visible = !d && o;
+    });
+  }
+  paint();
+  // camera focus & drag
+  let focus = avAt, focusT = avAt, drag = null, moved = 0, running = false, raf = 0, idle = 0;
+  const camFor = f => { const a = P3(Math.floor(f)), b = P3(Math.min(L.length - 1, Math.floor(f) + 1)); return a.lerp(b, f - Math.floor(f)); };
+  cv.addEventListener("pointerdown", e => { drag = {y: e.clientY, x: e.clientX, f: focusT}; moved = 0; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y, dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dy) + Math.abs(dx)); focusT = Math.max(0, Math.min(L.length - 1, drag.f + dy / 90 - dx / 400)); wake(); });
+  cv.addEventListener("pointerup", e => {
+    const wasDrag = moved > 8; drag = null; if (wasDrag) return;
+    const r = cv.getBoundingClientRect(), v = new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    const ray = new T.Raycaster(); ray.setFromCamera(v, cam);
+    const hit = ray.intersectObjects(isl, true)[0];
+    if (hit) { let o = hit.object, n = 0; while (o && o.userData.i === undefined && n++ < 6) o = o.parent; if (o && o.userData.i !== undefined) select(o.userData.i); }
+  });
+  const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 0.8 ? 56 : 46; cam.updateProjectionMatrix(); wake(); };
+  const ro = new ResizeObserver(size); ro.observe(cv);
+  function wake() { idle = 0; if (running && !raf) raf = requestAnimationFrame(frame); }
+  world.run = on => { running = on; if (on) { size(); paint(); wake(); } };
+  world.focus = i => { focusT = i; paint(); wake(); };
+  world.hop = (a, b) => { paint(); hopT = {a, b, t: 0}; focusT = b; wake(); };
+  const tmp = new T.Vector3(); let t0 = performance.now();
+  function frame(now) {
+    raf = 0; const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
+    focus += (focusT - focus) * (reduce ? 1 : Math.min(1, dt * 5));
+    const c = camFor(focus);
+    cam.position.set(c.x * 0.6, 5.2, c.z + 6.6); cam.lookAt(c.x * 0.8, 0, c.z - 1.8);
+    if (hopT) {
+      hopT.t += reduce ? 1 : dt * 1.4; const k = Math.min(1, hopT.t);
+      const a = P3(hopT.a), b = P3(hopT.b); tmp.copy(a).lerp(b, k); tmp.y = Math.sin(k * Math.PI) * 2.2;
+      av.position.set(tmp.x, tmp.y + 0.18, tmp.z + 0.35); av.rotation.y = k * Math.PI * 2;
+      if (k >= 1) { hopT = null; avAt = Math.min(S.sel, L.length - 1); av.rotation.y = 0; }
+    } else {
+      const p = P3(avAt); av.position.set(p.x, 0.18 + (reduce ? 0 : Math.abs(Math.sin(now / 380)) * 0.18), p.z + 0.35);
+    }
+    if (!reduce) { coinsArr.forEach(m => m.rotation.z += dt * 2); clouds.forEach(cl => { cl.position.x += dt * 0.3; if (cl.position.x > 9) cl.position.x = -9; }); }
+    R.render(scene, cam);
+    idle = Math.abs(focusT - focus) < 0.001 && !hopT ? idle + dt : 0;
+    if (running && (!reduce || idle < 0.2)) raf = requestAnimationFrame(frame);
+  }
+  world.run(tab === "map" && $("player").hidden);
+}
+function load3D() {
+  let done = false;
+  const fail = () => { if (done) return; done = true; flatMap(); };
+  try { const c = document.createElement("canvas"); if (!(c.getContext("webgl") || c.getContext("experimental-webgl"))) return fail(); } catch (e) { return fail(); }
+  const s = document.createElement("script");
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  s.onload = () => { if (done) return; done = true; try { init3D(); } catch (e) { flatMap(); } };
+  s.onerror = fail;
+  setTimeout(fail, 12000);
+  document.body.appendChild(s);
+}
+
+/* ================= Wiring & start ================= */
+document.querySelector(".nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) show(b.dataset.v); });
+$("mission").addEventListener("click", e => { const id = e.target.id; if (id === "play") openLesson(S.sel); if (id === "prevI") select(Math.max(0, S.sel - 1)); if (id === "nextI") select(Math.min(L.length - 1, S.sel + 1)); });
+$("peek").addEventListener("click", () => { S.peek = !S.peek; save(); drawBadges(); mission(); world.focus?.(S.sel); });
+$("gq").addEventListener("input", drawGloss);
+$("wgo").addEventListener("click", () => { S.welcomed = true; save(); $("welcome").hidden = true; });
+addEventListener("keydown", e => { if (e.key === "Escape" && P) closeLesson(); });
+
+function refresh() { if (S.sel >= L.length || S.sel < 0) S.sel = 0; hud(); mission(); drawSheet(); world.focus?.(S.sel); }
+if (!S.welcomed) $("welcome").hidden = false;
+if (S.done.length === 0) S.sel = 0;
+refresh();
+load3D();
+}
+</script>
+</body>
+</html>
